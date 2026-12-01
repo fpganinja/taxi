@@ -377,13 +377,18 @@ always_comb begin
                     state_next = STATE_PREAMBLE;
                 end else if (pre_cnt_reg == 0) begin
                     // end of preamble; start payload
+                    state_next = STATE_PAYLOAD;
                     if (s_axis_tx_tready_reg) begin
                         s_axis_tx_tready_next = 1'b1;
                         s_tdata_next = s_axis_tx.tdata;
                     end
+                    if (!frame_next) begin
+                        // first byte was also the last byte: single-byte frame
+                        s_axis_tx_tready_next = 1'b0;
+                        state_next = STATE_LAST;
+                    end
                     gmii_txd_next = ETH_SFD;
                     start_packet_int_next = 1'b1;
-                    state_next = STATE_PAYLOAD;
                 end else begin
                     state_next = STATE_PREAMBLE;
                 end
@@ -432,6 +437,9 @@ always_comb begin
                 gmii_tx_er_next = frame_error_reg;
 
                 stat_tx_byte_next = 1'b1;
+
+                start_packet_next = start_packet_int_reg;
+                start_packet_int_next = 1'b0;
 
                 if (PADDING_EN && frame_min_count_reg != 0) begin
                     s_tdata_next = 8'd0;

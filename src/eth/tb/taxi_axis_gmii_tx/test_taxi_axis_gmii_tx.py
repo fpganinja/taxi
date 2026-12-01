@@ -108,7 +108,7 @@ class TB:
 
 
 def size_list():
-    return list(range(4, 128)) + [512, 1514] + [60]*10
+    return list(range(1, 128)) + [512, 1514] + [60]*10
 
 
 def incrementing_payload(length):

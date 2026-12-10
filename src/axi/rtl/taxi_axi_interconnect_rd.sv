@@ -282,6 +282,8 @@ for (genvar n = 0; n < M_COUNT; n = n + 1) begin
 end
 
 // slave side mux
+wire [S_COUNT-1:0] s_axi_rready;
+
 wire [CL_S_COUNT_INT-1:0] s_select;
 
 wire [S_ID_W-1:0]    current_s_axi_arid    = s_axi_arid[s_select];
@@ -550,7 +552,6 @@ logic store_axi_r_int_to_output;
 logic store_axi_r_int_to_temp;
 logic store_axi_r_temp_to_output;
 
-wire [S_COUNT-1:0] s_axi_rready;
 
 for (genvar n = 0; n < S_COUNT; n = n + 1) begin
     assign s_axi_rd[n].rid = s_axi_rid_reg;

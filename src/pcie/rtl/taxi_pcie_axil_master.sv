@@ -556,7 +556,7 @@ always_comb begin
         REQ_STATE_READ_1: begin
             // read state, issue read operations
 
-            if ((!m_axil_arvalid_reg || m_axil.arready) && !resp_fifo_half_full_reg) begin
+            if ((!m_axil_arvalid_reg || m_axil_rd.arready) && !resp_fifo_half_full_reg) begin
                 if (req_op_dword_count_next <= 32) begin
                     // packet smaller than 32 DW
                     // assumed to not cross 4k boundary, send one TLP
@@ -607,7 +607,7 @@ always_comb begin
         REQ_STATE_READ_2: begin
             // read state, issue read operations
 
-            if ((!m_axil_arvalid_reg || m_axil.arready) && !resp_fifo_half_full_reg) begin
+            if ((!m_axil_arvalid_reg || m_axil_rd.arready) && !resp_fifo_half_full_reg) begin
                 // perform read
                 m_axil_addr_next = req_addr_reg;
                 m_axil_arvalid_next = 1'b1;
@@ -652,8 +652,8 @@ always_comb begin
         REQ_STATE_WRITE_1: begin
             // write state, issue write operations
 
-            rx_req_tlp_ready_next = (!m_axil_awvalid_reg || m_axil.awready)
-                && (!m_axil_wvalid_reg || m_axil.wready)
+            rx_req_tlp_ready_next = (!m_axil_awvalid_reg || m_axil_wr.awready)
+                && (!m_axil_wvalid_reg || m_axil_wr.wready)
                 && !resp_fifo_half_full_reg;
 
             if (rx_req_tlp.ready && rx_req_tlp.valid[0]) begin
@@ -691,8 +691,8 @@ always_comb begin
         REQ_STATE_WRITE_2: begin
             // write state, issue write operations
 
-            if ((!m_axil_awvalid_reg || m_axil.awready)
-                    && (!m_axil_wvalid_reg || m_axil.wready)
+            if ((!m_axil_awvalid_reg || m_axil_wr.awready)
+                    && (!m_axil_wvalid_reg || m_axil_wr.wready)
                     && !resp_fifo_half_full_reg) begin
 
                 // perform write
@@ -731,9 +731,9 @@ always_comb begin
             if (rx_req_tlp.ready && rx_req_tlp.valid[0]) begin
                 if (rx_req_tlp.eop[0]) begin
 
-                    rx_req_tlp_ready_next = (!m_axil_awvalid_reg || m_axil.awready)
-                        && (!m_axil_arvalid_reg || m_axil.arready)
-                        && (!m_axil_wvalid_reg || m_axil.wready)
+                    rx_req_tlp_ready_next = (!m_axil_awvalid_reg || m_axil_wr.awready)
+                        && (!m_axil_arvalid_reg || m_axil_rd.arready)
+                        && (!m_axil_wvalid_reg || m_axil_wr.wready)
                         && !resp_fifo_half_full_reg;
 
                     req_state_next = REQ_STATE_IDLE;

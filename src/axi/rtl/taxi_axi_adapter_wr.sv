@@ -727,14 +727,14 @@ end else begin : downsize
             end
             STATE_RESP: begin
                 // resp state; transfer write response
-                m_axi_bready_next = !s_axi.bvalid && !m_axi.awvalid;
+                m_axi_bready_next = !s_axi_wr.bvalid && !m_axi_wr.awvalid;
 
-                if (m_axi.bready && m_axi.bvalid) begin
+                if (m_axi_wr.bready && m_axi_wr.bvalid) begin
                     first_transfer_next = 1'b0;
                     m_axi_bready_next = 1'b0;
                     s_axi_bid_next = id_reg;
-                    if (first_transfer_reg || m_axi.bresp != 0) begin
-                        s_axi_bresp_next = m_axi.bresp;
+                    if (first_transfer_reg || m_axi_wr.bresp != 0) begin
+                        s_axi_bresp_next = m_axi_wr.bresp;
                     end
 
                     if (burst_reg >> (8+M_BURST_SIZE-burst_size_reg) != 0) begin
@@ -754,7 +754,7 @@ end else begin : downsize
                     end else begin
                         // burst on slave interface finished; return to idle
                         s_axi_bvalid_next = 1'b1;
-                        s_axi_awready_next = !m_axi.awvalid;
+                        s_axi_awready_next = !m_axi_wr.awvalid;
                         state_next = STATE_IDLE;
                     end
                 end else begin

@@ -107,15 +107,15 @@ if (APB_BYTE_LANES == AXIL_BYTE_LANES) begin : translate
 
     logic s_axil_awready_reg = 1'b0, s_axil_awready_next;
     logic s_axil_wready_reg = 1'b0, s_axil_wready_next;
+    logic [1:0] s_axil_bresp_reg = '0, s_axil_bresp_next;
     logic [BUSER_W-1:0] s_axil_buser_reg = '0, s_axil_buser_next;
     logic s_axil_bvalid_reg = 1'b0, s_axil_bvalid_next;
 
     logic s_axil_arready_reg = 1'b0, s_axil_arready_next;
     logic [AXIL_DATA_W-1:0] s_axil_rdata_reg = '0, s_axil_rdata_next;
+    logic [1:0] s_axil_rresp_reg = '0, s_axil_rresp_next;
     logic [RUSER_W-1:0] s_axil_ruser_reg = '0, s_axil_ruser_next;
     logic s_axil_rvalid_reg = 1'b0, s_axil_rvalid_next;
-
-    logic [1:0] s_axil_resp_reg = '0, s_axil_resp_next;
 
     logic [APB_ADDR_W-1:0] m_apb_paddr_reg = '0, m_apb_paddr_next;
     logic [2:0] m_apb_pprot_reg = '0, m_apb_pprot_next;
@@ -129,13 +129,13 @@ if (APB_BYTE_LANES == AXIL_BYTE_LANES) begin : translate
 
     assign s_axil_wr.awready = s_axil_awready_reg;
     assign s_axil_wr.wready = s_axil_wready_reg;
-    assign s_axil_wr.bresp = s_axil_resp_reg;
+    assign s_axil_wr.bresp = s_axil_bresp_reg;
     assign s_axil_wr.buser = BUSER_EN ? s_axil_buser_reg : '0;
     assign s_axil_wr.bvalid = s_axil_bvalid_reg;
 
     assign s_axil_rd.arready = s_axil_arready_reg;
     assign s_axil_rd.rdata = s_axil_rdata_reg;
-    assign s_axil_rd.rresp = s_axil_resp_reg;
+    assign s_axil_rd.rresp = s_axil_rresp_reg;
     assign s_axil_rd.ruser = RUSER_EN ? s_axil_ruser_reg : '0;
     assign s_axil_rd.rvalid = s_axil_rvalid_reg;
 
@@ -159,15 +159,15 @@ if (APB_BYTE_LANES == AXIL_BYTE_LANES) begin : translate
 
         s_axil_awready_next = 1'b0;
         s_axil_wready_next = 1'b0;
+        s_axil_bresp_next = s_axil_bresp_reg;
         s_axil_buser_next = s_axil_buser_reg;
         s_axil_bvalid_next = s_axil_bvalid_reg && !s_axil_wr.bready;
 
         s_axil_arready_next = 1'b0;
         s_axil_rdata_next = s_axil_rdata_reg;
+        s_axil_rresp_next = s_axil_rresp_reg;
         s_axil_ruser_next = s_axil_ruser_reg;
         s_axil_rvalid_next = s_axil_rvalid_reg && !s_axil_rd.rready;
-
-        s_axil_resp_next = s_axil_resp_reg;
 
         m_apb_paddr_next = m_apb_paddr_reg;
         m_apb_pprot_next = m_apb_pprot_reg;
@@ -220,10 +220,14 @@ if (APB_BYTE_LANES == AXIL_BYTE_LANES) begin : translate
                 end
             end
             STATE_DATA: begin
-                s_axil_buser_next = m_apb.pbuser;
-                s_axil_rdata_next = m_apb.prdata;
-                s_axil_ruser_next = m_apb.pruser;
-                s_axil_resp_next = m_apb.pslverr ? AXI_RESP_SLVERR : AXI_RESP_OKAY;
+                if (m_apb_pwrite_reg) begin
+                    s_axil_bresp_next = m_apb.pslverr ? AXI_RESP_SLVERR : AXI_RESP_OKAY;
+                    s_axil_buser_next = m_apb.pbuser;
+                end else begin
+                    s_axil_rdata_next = m_apb.prdata;
+                    s_axil_rresp_next = m_apb.pslverr ? AXI_RESP_SLVERR : AXI_RESP_OKAY;
+                    s_axil_ruser_next = m_apb.pruser;
+                end
 
                 m_apb_psel_next = 1'b1;
                 m_apb_penable_next = 1'b1;
@@ -256,15 +260,15 @@ if (APB_BYTE_LANES == AXIL_BYTE_LANES) begin : translate
 
         s_axil_awready_reg <= s_axil_awready_next;
         s_axil_wready_reg <= s_axil_wready_next;
+        s_axil_bresp_reg <= s_axil_bresp_next;
         s_axil_buser_reg <= s_axil_buser_next;
         s_axil_bvalid_reg <= s_axil_bvalid_next;
 
         s_axil_arready_reg <= s_axil_arready_next;
         s_axil_rdata_reg <= s_axil_rdata_next;
+        s_axil_rresp_reg <= s_axil_rresp_next;
         s_axil_ruser_reg <= s_axil_ruser_next;
         s_axil_rvalid_reg <= s_axil_rvalid_next;
-
-        s_axil_resp_reg <= s_axil_resp_next;
 
         m_apb_paddr_reg <= m_apb_paddr_next;
         m_apb_pprot_reg <= m_apb_pprot_next;
@@ -306,15 +310,15 @@ end else if (APB_BYTE_LANES > AXIL_BYTE_LANES) begin : upsize
 
     logic s_axil_awready_reg = 1'b0, s_axil_awready_next;
     logic s_axil_wready_reg = 1'b0, s_axil_wready_next;
+    logic [1:0] s_axil_bresp_reg = '0, s_axil_bresp_next;
     logic [BUSER_W-1:0] s_axil_buser_reg = '0, s_axil_buser_next;
     logic s_axil_bvalid_reg = 1'b0, s_axil_bvalid_next;
 
     logic s_axil_arready_reg = 1'b0, s_axil_arready_next;
     logic [AXIL_DATA_W-1:0] s_axil_rdata_reg = '0, s_axil_rdata_next;
+    logic [1:0] s_axil_rresp_reg = '0, s_axil_rresp_next;
     logic [RUSER_W-1:0] s_axil_ruser_reg = '0, s_axil_ruser_next;
     logic s_axil_rvalid_reg = 1'b0, s_axil_rvalid_next;
-
-    logic [1:0] s_axil_resp_reg = '0, s_axil_resp_next;
 
     logic [APB_ADDR_W-1:0] m_apb_paddr_reg = '0, m_apb_paddr_next;
     logic [2:0] m_apb_pprot_reg = '0, m_apb_pprot_next;
@@ -328,13 +332,13 @@ end else if (APB_BYTE_LANES > AXIL_BYTE_LANES) begin : upsize
 
     assign s_axil_wr.awready = s_axil_awready_reg;
     assign s_axil_wr.wready = s_axil_wready_reg;
-    assign s_axil_wr.bresp = s_axil_resp_reg;
+    assign s_axil_wr.bresp = s_axil_bresp_reg;
     assign s_axil_wr.buser = BUSER_EN ? s_axil_buser_reg : '0;
     assign s_axil_wr.bvalid = s_axil_bvalid_reg;
 
     assign s_axil_rd.arready = s_axil_arready_reg;
     assign s_axil_rd.rdata = s_axil_rdata_reg;
-    assign s_axil_rd.rresp = s_axil_resp_reg;
+    assign s_axil_rd.rresp = s_axil_rresp_reg;
     assign s_axil_rd.ruser = RUSER_EN ? s_axil_ruser_reg : '0;
     assign s_axil_rd.rvalid = s_axil_rvalid_reg;
 
@@ -358,15 +362,15 @@ end else if (APB_BYTE_LANES > AXIL_BYTE_LANES) begin : upsize
 
         s_axil_awready_next = 1'b0;
         s_axil_wready_next = 1'b0;
+        s_axil_bresp_next = s_axil_bresp_reg;
         s_axil_buser_next = s_axil_buser_reg;
         s_axil_bvalid_next = s_axil_bvalid_reg && !s_axil_wr.bready;
 
         s_axil_arready_next = 1'b0;
         s_axil_rdata_next = s_axil_rdata_reg;
+        s_axil_rresp_next = s_axil_rresp_reg;
         s_axil_ruser_next = s_axil_ruser_reg;
         s_axil_rvalid_next = s_axil_rvalid_reg && !s_axil_rd.rready;
-
-        s_axil_resp_next = s_axil_resp_reg;
 
         m_apb_paddr_next = m_apb_paddr_reg;
         m_apb_pprot_next = m_apb_pprot_reg;
@@ -421,11 +425,12 @@ end else if (APB_BYTE_LANES > AXIL_BYTE_LANES) begin : upsize
             end
             STATE_DATA: begin
                 if (m_apb_pwrite_reg) begin
+                    s_axil_bresp_next = m_apb.pslverr ? AXI_RESP_SLVERR : AXI_RESP_OKAY;
                     s_axil_buser_next = m_apb.pbuser;
                 end else begin
                     s_axil_rdata_next = m_apb.prdata[m_apb_paddr_reg[APB_ADDR_BIT_OFFSET - 1:AXIL_ADDR_BIT_OFFSET] * AXIL_DATA_W +: AXIL_DATA_W];
+                    s_axil_rresp_next = m_apb.pslverr ? AXI_RESP_SLVERR : AXI_RESP_OKAY;
                     s_axil_ruser_next = m_apb.pruser;
-                    s_axil_resp_next = m_apb.pslverr ? AXI_RESP_SLVERR : AXI_RESP_OKAY;
                 end
 
                 m_apb_psel_next = 1'b1;
@@ -459,15 +464,15 @@ end else if (APB_BYTE_LANES > AXIL_BYTE_LANES) begin : upsize
 
         s_axil_awready_reg <= s_axil_awready_next;
         s_axil_wready_reg <= s_axil_wready_next;
+        s_axil_bresp_reg <= s_axil_bresp_next;
         s_axil_buser_reg <= s_axil_buser_next;
         s_axil_bvalid_reg <= s_axil_bvalid_next;
 
         s_axil_arready_reg <= s_axil_arready_next;
         s_axil_rdata_reg <= s_axil_rdata_next;
+        s_axil_rresp_reg <= s_axil_rresp_next;
         s_axil_ruser_reg <= s_axil_ruser_next;
         s_axil_rvalid_reg <= s_axil_rvalid_next;
-
-        s_axil_resp_reg <= s_axil_resp_next;
 
         m_apb_paddr_reg <= m_apb_paddr_next;
         m_apb_pprot_reg <= m_apb_pprot_next;
@@ -524,15 +529,15 @@ end else begin : downsize
 
     logic s_axil_awready_reg = 1'b0, s_axil_awready_next;
     logic s_axil_wready_reg = 1'b0, s_axil_wready_next;
+    logic [1:0] s_axil_bresp_reg = '0, s_axil_bresp_next;
     logic [BUSER_W-1:0] s_axil_buser_reg = '0, s_axil_buser_next;
     logic s_axil_bvalid_reg = 1'b0, s_axil_bvalid_next;
 
     logic s_axil_arready_reg = 1'b0, s_axil_arready_next;
     logic [AXIL_DATA_W-1:0] s_axil_rdata_reg = '0, s_axil_rdata_next;
+    logic [1:0] s_axil_rresp_reg = '0, s_axil_rresp_next;
     logic [RUSER_W-1:0] s_axil_ruser_reg = '0, s_axil_ruser_next;
     logic s_axil_rvalid_reg = 1'b0, s_axil_rvalid_next;
-
-    logic [1:0] s_axil_resp_reg = '0, s_axil_resp_next;
 
     logic [APB_ADDR_W-1:0] m_apb_paddr_reg = '0, m_apb_paddr_next;
     logic [2:0] m_apb_pprot_reg = '0, m_apb_pprot_next;
@@ -546,13 +551,13 @@ end else begin : downsize
 
     assign s_axil_wr.awready = s_axil_awready_reg;
     assign s_axil_wr.wready = s_axil_wready_reg;
-    assign s_axil_wr.bresp = s_axil_resp_reg;
+    assign s_axil_wr.bresp = s_axil_bresp_reg;
     assign s_axil_wr.buser = BUSER_EN ? s_axil_buser_reg : '0;
     assign s_axil_wr.bvalid = s_axil_bvalid_reg;
 
     assign s_axil_rd.arready = s_axil_arready_reg;
     assign s_axil_rd.rdata = s_axil_rdata_reg;
-    assign s_axil_rd.rresp = s_axil_resp_reg;
+    assign s_axil_rd.rresp = s_axil_rresp_reg;
     assign s_axil_rd.ruser = RUSER_EN ? s_axil_ruser_reg : '0;
     assign s_axil_rd.rvalid = s_axil_rvalid_reg;
 
@@ -581,15 +586,15 @@ end else begin : downsize
 
         s_axil_awready_next = 1'b0;
         s_axil_wready_next = 1'b0;
+        s_axil_bresp_next = s_axil_bresp_reg;
         s_axil_buser_next = s_axil_buser_reg;
         s_axil_bvalid_next = s_axil_bvalid_reg && !s_axil_wr.bready;
 
         s_axil_arready_next = 1'b0;
         s_axil_rdata_next = s_axil_rdata_reg;
+        s_axil_rresp_next = s_axil_rresp_reg;
         s_axil_ruser_next = s_axil_ruser_reg;
         s_axil_rvalid_next = s_axil_rvalid_reg && !s_axil_rd.rready;
-
-        s_axil_resp_next = s_axil_resp_reg;
 
         m_apb_paddr_next = m_apb_paddr_reg;
         m_apb_pprot_next = m_apb_pprot_reg;
@@ -612,8 +617,6 @@ end else begin : downsize
                 m_apb_pwdata_next = data_next[current_seg_next*SEG_DATA_W +: SEG_DATA_W];
                 m_apb_pstrb_next = strb_next[current_seg_next*SEG_STRB_W +: SEG_STRB_W];
 
-                s_axil_resp_next = AXI_RESP_OKAY;
-
                 m_apb_pwuser_next = s_axil_wr.wuser;
 
                 if (write_eligible && (!read_eligible || last_read_reg)) begin
@@ -624,6 +627,7 @@ end else begin : downsize
 
                     s_axil_awready_next = 1'b1;
                     s_axil_wready_next = 1'b1;
+                    s_axil_bresp_next = AXI_RESP_OKAY;
 
                     m_apb_paddr_next = APB_ADDR_W'(s_axil_wr.awaddr);
                     m_apb_pprot_next = s_axil_wr.awprot;
@@ -639,6 +643,7 @@ end else begin : downsize
                     current_seg_next = s_axil_rd.araddr[APB_ADDR_BIT_OFFSET +: SEG_COUNT_W];
 
                     s_axil_arready_next = 1'b1;
+                    s_axil_rresp_next = AXI_RESP_OKAY;
 
                     m_apb_paddr_next = APB_ADDR_W'(s_axil_rd.araddr);
                     m_apb_pprot_next = s_axil_rd.arprot;
@@ -664,7 +669,11 @@ end else begin : downsize
 
                 if (m_apb.psel && m_apb.penable && m_apb.pready) begin
                     if (m_apb.pslverr) begin
-                        s_axil_resp_next = AXI_RESP_SLVERR;
+                        if (m_apb_pwrite_reg) begin
+                            s_axil_bresp_next = AXI_RESP_SLVERR;
+                        end else begin
+                            s_axil_rresp_next = AXI_RESP_SLVERR;
+                        end
                     end
 
                     m_apb_penable_next = 1'b0;
@@ -704,15 +713,15 @@ end else begin : downsize
 
         s_axil_awready_reg <= s_axil_awready_next;
         s_axil_wready_reg <= s_axil_wready_next;
+        s_axil_bresp_reg <= s_axil_bresp_next;
         s_axil_buser_reg <= s_axil_buser_next;
         s_axil_bvalid_reg <= s_axil_bvalid_next;
 
         s_axil_arready_reg <= s_axil_arready_next;
         s_axil_rdata_reg <= s_axil_rdata_next;
+        s_axil_rresp_reg <= s_axil_rresp_next;
         s_axil_ruser_reg <= s_axil_ruser_next;
         s_axil_rvalid_reg <= s_axil_rvalid_next;
-
-        s_axil_resp_reg <= s_axil_resp_next;
 
         m_apb_paddr_reg <= m_apb_paddr_next;
         m_apb_pprot_reg <= m_apb_pprot_next;

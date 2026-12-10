@@ -173,6 +173,129 @@ async def run_stress_test(dut, idle_inserter=None, backpressure_inserter=None):
     await RisingEdge(dut.clk)
 
 
+@cocotb.test()
+async def run_test_resp_stability_backpressure(dut):
+    """Verify BRESP/RRESP/RDATA stability under BREADY=0/RREADY=0 and write PSLVERR."""
+    cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
+
+    dut.rst.value = 1
+    dut.s_axil.awaddr.value = 0
+    dut.s_axil.awprot.value = 0
+    dut.s_axil.awuser.value = 0
+    dut.s_axil.awvalid.value = 0
+    dut.s_axil.wdata.value = 0
+    dut.s_axil.wstrb.value = (1 << len(dut.s_axil.wstrb)) - 1
+    dut.s_axil.wuser.value = 0
+    dut.s_axil.wvalid.value = 0
+    dut.s_axil.bready.value = 0
+    dut.s_axil.araddr.value = 0
+    dut.s_axil.arprot.value = 0
+    dut.s_axil.aruser.value = 0
+    dut.s_axil.arvalid.value = 0
+    dut.s_axil.rready.value = 0
+    dut.m_apb.pready.value = 1
+    dut.m_apb.prdata.value = 0
+    dut.m_apb.pslverr.value = 0
+    dut.m_apb.pruser.value = 0
+    dut.m_apb.pbuser.value = 0
+
+    for _ in range(3):
+        await RisingEdge(dut.clk)
+    dut.rst.value = 0
+    await RisingEdge(dut.clk)
+
+    async def apb_responder():
+        mask = (1 << len(dut.m_apb.prdata)) - 1
+        while True:
+            await RisingEdge(dut.clk)
+            if int(dut.m_apb.psel.value):
+                paddr = int(dut.m_apb.paddr.value)
+                dut.m_apb.pready.value = 1
+                dut.m_apb.pslverr.value = 1 if (paddr & 0x10) else 0
+                dut.m_apb.prdata.value = (0xA5A5A5A5 if (paddr & 0x10) else 0x5A5A5A5A) & mask
+            else:
+                dut.m_apb.pslverr.value = 0
+
+    cocotb.start_soon(apb_responder())
+
+    # Case 1: Write to error addr (PSLVERR=1), hold BREADY=0, issue concurrent Read (PSLVERR=0)
+    dut.s_axil.awaddr.value = 0x0010
+    dut.s_axil.awvalid.value = 1
+    dut.s_axil.wdata.value = 0x1234 & ((1 << len(dut.s_axil.wdata)) - 1)
+    dut.s_axil.wvalid.value = 1
+    dut.s_axil.bready.value = 0
+
+    while not (int(dut.s_axil.awready.value) and int(dut.s_axil.wready.value)):
+        await RisingEdge(dut.clk)
+    await RisingEdge(dut.clk)
+    dut.s_axil.awvalid.value = 0
+    dut.s_axil.wvalid.value = 0
+
+    while not int(dut.s_axil.bvalid.value):
+        await RisingEdge(dut.clk)
+
+    assert int(dut.s_axil.bresp.value) == 2
+
+    dut.s_axil.araddr.value = 0x0000
+    dut.s_axil.arvalid.value = 1
+    dut.s_axil.rready.value = 0
+
+    for _ in range(16):
+        await RisingEdge(dut.clk)
+        assert int(dut.s_axil.bvalid.value) == 1
+        assert int(dut.s_axil.bresp.value) == 2
+        if int(dut.s_axil.arready.value):
+            dut.s_axil.arvalid.value = 0
+        if int(dut.s_axil.rvalid.value):
+            break
+
+    assert int(dut.s_axil.rvalid.value) == 1
+    assert int(dut.s_axil.rresp.value) == 0
+    assert int(dut.s_axil.bresp.value) == 2
+
+    dut.s_axil.bready.value = 1
+    dut.s_axil.rready.value = 1
+    await RisingEdge(dut.clk)
+    dut.s_axil.bready.value = 0
+    dut.s_axil.rready.value = 0
+    await RisingEdge(dut.clk)
+
+    # Case 2: Read from error addr (PSLVERR=1), hold RREADY=0, issue concurrent Write (PSLVERR=0)
+    dut.s_axil.araddr.value = 0x0010
+    dut.s_axil.arvalid.value = 1
+    dut.s_axil.rready.value = 0
+    while not int(dut.s_axil.arready.value):
+        await RisingEdge(dut.clk)
+    await RisingEdge(dut.clk)
+    dut.s_axil.arvalid.value = 0
+
+    while not int(dut.s_axil.rvalid.value):
+        await RisingEdge(dut.clk)
+
+    saved_rdata = int(dut.s_axil.rdata.value)
+    assert int(dut.s_axil.rresp.value) == 2
+
+    dut.s_axil.awaddr.value = 0x0000
+    dut.s_axil.awvalid.value = 1
+    dut.s_axil.wdata.value = 0x5678 & ((1 << len(dut.s_axil.wdata)) - 1)
+    dut.s_axil.wvalid.value = 1
+    dut.s_axil.bready.value = 0
+
+    for _ in range(16):
+        await RisingEdge(dut.clk)
+        assert int(dut.s_axil.rvalid.value) == 1
+        assert int(dut.s_axil.rresp.value) == 2
+        assert int(dut.s_axil.rdata.value) == saved_rdata
+        if int(dut.s_axil.awready.value) and int(dut.s_axil.wready.value):
+            dut.s_axil.awvalid.value = 0
+            dut.s_axil.wvalid.value = 0
+        if int(dut.s_axil.bvalid.value):
+            break
+
+    assert int(dut.s_axil.bvalid.value) == 1
+    assert int(dut.s_axil.bresp.value) == 0
+
+
 # cocotb-test
 
 tests_dir = os.path.abspath(os.path.dirname(__file__))

@@ -524,13 +524,13 @@ end else begin : downsize
 
                 s_apb_pready_next = 1'b0;
                 s_apb_prdata_next[current_seg_reg*SEG_DATA_W +: SEG_DATA_W] = m_axil_rd.rdata;
-                if (s_apb.pwrite ? m_axil_wr.bresp[1] : m_axil_rd.rresp[1]) begin
-                    s_apb_pslverr_next = 1'b1;
-                end
                 s_apb_pruser_next = m_axil_rd.ruser;
                 s_apb_pbuser_next = m_axil_wr.buser;
 
                 if (s_apb.pwrite ? (m_axil_wr.bready && m_axil_wr.bvalid) : (m_axil_rd.rready && m_axil_rd.rvalid)) begin
+                    if (s_apb.pwrite ? m_axil_wr.bresp[1] : m_axil_rd.rresp[1]) begin
+                        s_apb_pslverr_next = 1'b1;
+                    end
                     m_axil_bready_next = 1'b0;
                     m_axil_rready_next = 1'b0;
                     current_seg_next = current_seg_reg + 1;

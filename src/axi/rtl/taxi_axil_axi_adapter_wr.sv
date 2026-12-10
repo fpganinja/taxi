@@ -252,6 +252,7 @@ end else begin : downsize
     logic [STRB_W-1:0] strb_reg = '0, strb_next;
 
     logic [SEG_COUNT_W-1:0] current_seg_reg = 0, current_seg_next;
+    logic first_seg_reg = 1'b0, first_seg_next;
 
     logic s_axil_awready_reg = 1'b0, s_axil_awready_next;
     logic s_axil_wready_reg = 1'b0, s_axil_wready_next;
@@ -301,6 +302,7 @@ end else begin : downsize
         strb_next = strb_reg;
 
         current_seg_next = current_seg_reg;
+        first_seg_next = first_seg_reg;
 
         s_axil_awready_next = 1'b0;
         s_axil_wready_next = 1'b0;
@@ -323,10 +325,10 @@ end else begin : downsize
                 s_axil_awready_next = !m_axi_wr.awvalid;
 
                 current_seg_next = s_axil_wr.awaddr[M_ADDR_BIT_OFFSET +: SEG_COUNT_W];
-                s_axil_bresp_next = 2'd0;
 
                 if (s_axil_wr.awready && s_axil_wr.awvalid) begin
                     s_axil_awready_next = 1'b0;
+                    first_seg_next = 1'b1;
                     m_axi_awaddr_next = s_axil_wr.awaddr;
                     m_axi_awprot_next = s_axil_wr.awprot;
                     m_axi_awuser_next = s_axil_wr.awuser;
@@ -365,7 +367,8 @@ end else begin : downsize
                     m_axi_wstrb_next = strb_next[current_seg_reg*SEG_STRB_W +: SEG_STRB_W];
                     s_axil_buser_next = m_axi_wr.buser;
                     current_seg_next = current_seg_reg + 1;
-                    if (m_axi.bresp != 0) begin
+                    first_seg_next = 1'b0;
+                    if (first_seg_reg || m_axi_wr.bresp != 0) begin
                         s_axil_bresp_next = m_axi_wr.bresp;
                     end
                     if (current_seg_reg == 0) begin
@@ -394,6 +397,7 @@ end else begin : downsize
         strb_reg <= strb_next;
 
         current_seg_reg <= current_seg_next;
+        first_seg_reg <= first_seg_next;
 
         s_axil_awready_reg <= s_axil_awready_next;
         s_axil_wready_reg <= s_axil_wready_next;

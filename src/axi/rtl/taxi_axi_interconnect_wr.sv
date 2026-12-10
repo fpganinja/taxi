@@ -323,6 +323,8 @@ wire [WUSER_W-1:0]   current_s_axi_wuser   = s_axi_wuser[s_select];
 wire                 current_s_axi_wvalid  = s_axi_wvalid[s_select];
 wire                 current_s_axi_bready  = s_axi_bready[s_select];
 
+wire [M_COUNT-1:0] m_axi_wready;
+
 // master side mux
 wire                 current_m_axi_awready = m_axi_awready[m_select_reg];
 wire                 current_m_axi_wready  = m_axi_wready[m_select_reg];
@@ -590,7 +592,6 @@ logic store_axi_w_int_to_output;
 logic store_axi_w_int_to_temp;
 logic store_axi_w_temp_to_output;
 
-wire [M_COUNT-1:0] m_axi_wready;
 
 for (genvar n = 0; n < M_COUNT; n = n + 1) begin
     assign m_axi_wr[n].wdata = m_axi_wdata_reg;

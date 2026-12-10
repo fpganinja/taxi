@@ -216,9 +216,9 @@ assign m_axis_meta.tlast = meta_rd_data_last_reg;
 assign m_axis_meta.tvalid = meta_rd_data_valid_reg;
 
 // offset data for proper 4-byte alignment after Ethernet header
+logic [15:0] pkt_data_reg = 0;
 wire [31:0] pkt_data = {s_axis_pkt.tdata[15:0], pkt_data_reg};
 wire [31:0] pkt_data_be = {pkt_data[7:0], pkt_data[15:8], pkt_data[23:16], pkt_data[31:24]};
-logic [15:0] pkt_data_reg = 0;
 
 // Toeplitz flow hash computation
 logic hash_reset;
@@ -258,14 +258,14 @@ if (HASH_EN) begin : rss_hash
             key_reg[31:0] <= key_rom[key_ptr_reg];
             key_ptr_reg <= key_ptr_reg + 1;
             if (key_ptr_reg != 0) begin
-                hash_rst_reg = 1'b0;
+                hash_rst_reg <= 1'b0;
             end
         end
 
         if (hash_reset) begin
             hash_reg <= '0;
             key_ptr_reg <= '0;
-            hash_rst_reg = 1'b1;
+            hash_rst_reg <= 1'b1;
         end
     end
 

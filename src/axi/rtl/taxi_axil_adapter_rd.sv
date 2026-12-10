@@ -141,7 +141,7 @@ end else if (M_BYTE_LANES > S_BYTE_LANES) begin : upsize
                     m_axil_arprot_next = s_axil_rd.arprot;
                     m_axil_aruser_next = s_axil_rd.aruser;
                     m_axil_arvalid_next = 1'b1;
-                    m_axil_rready_next = !m_axil_rd.rvalid;
+                    m_axil_rready_next = !s_axil_rd.rvalid;
                     state_next = STATE_DATA;
                 end else begin
                     state_next = STATE_IDLE;
@@ -212,6 +212,7 @@ end else begin : downsize
     state_t state_reg = STATE_IDLE, state_next;
 
     logic [SEG_COUNT_W-1:0] current_seg_reg = '0, current_seg_next;
+    logic first_seg_reg = 1'b0, first_seg_next;
 
     logic s_axil_arready_reg = 1'b0, s_axil_arready_next;
     logic [S_DATA_W-1:0] s_axil_rdata_reg = '0, s_axil_rdata_next;
@@ -241,6 +242,7 @@ end else begin : downsize
         state_next = STATE_IDLE;
 
         current_seg_next = current_seg_reg;
+        first_seg_next = first_seg_reg;
 
         s_axil_arready_next = 1'b0;
         s_axil_rdata_next = s_axil_rdata_reg;
@@ -258,15 +260,15 @@ end else begin : downsize
                 s_axil_arready_next = !m_axil_rd.arvalid;
 
                 current_seg_next = s_axil_rd.araddr[M_ADDR_BIT_OFFSET +: SEG_COUNT_W];
-                s_axil_rresp_next = 2'd0;
 
                 if (s_axil_rd.arready && s_axil_rd.arvalid) begin
                     s_axil_arready_next = 1'b0;
+                    first_seg_next = 1'b1;
                     m_axil_araddr_next = s_axil_rd.araddr;
                     m_axil_arprot_next = s_axil_rd.arprot;
                     m_axil_aruser_next = s_axil_rd.aruser;
                     m_axil_arvalid_next = 1'b1;
-                    m_axil_rready_next = !m_axil_rd.rvalid;
+                    m_axil_rready_next = !s_axil_rd.rvalid;
                     state_next = STATE_DATA;
                 end else begin
                     state_next = STATE_IDLE;
@@ -281,7 +283,8 @@ end else begin : downsize
                     s_axil_rdata_next[current_seg_reg*SEG_DATA_W +: SEG_DATA_W] = m_axil_rd.rdata;
                     s_axil_ruser_next = m_axil_rd.ruser;
                     current_seg_next = current_seg_reg + 1;
-                    if (m_axil.rresp != 0) begin
+                    first_seg_next = 1'b0;
+                    if (first_seg_reg || m_axil_rd.rresp != 0) begin
                         s_axil_rresp_next = m_axil_rd.rresp;
                     end
                     if (current_seg_reg == SEG_COUNT_W'(SEG_COUNT-1)) begin
@@ -303,6 +306,7 @@ end else begin : downsize
         state_reg <= state_next;
 
         current_seg_reg <= current_seg_next;
+        first_seg_reg <= first_seg_next;
 
         s_axil_arready_reg <= s_axil_arready_next;
         s_axil_rdata_reg <= s_axil_rdata_next;

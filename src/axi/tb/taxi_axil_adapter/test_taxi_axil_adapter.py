@@ -177,6 +177,114 @@ async def run_stress_test(dut, idle_inserter=None, backpressure_inserter=None):
     await RisingEdge(dut.clk)
 
 
+@cocotb.test()
+async def run_test_resp_stability_backpressure(dut):
+    """Verify BRESP and RRESP remain SLVERR under BREADY=0 / RREADY=0 backpressure."""
+    cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
+
+    dut.rst.value = 1
+    dut.s_axil.awaddr.value = 0
+    dut.s_axil.awprot.value = 0
+    dut.s_axil.awuser.value = 0
+    dut.s_axil.awvalid.value = 0
+    dut.s_axil.wdata.value = 0
+    dut.s_axil.wstrb.value = (1 << len(dut.s_axil.wstrb)) - 1
+    dut.s_axil.wuser.value = 0
+    dut.s_axil.wvalid.value = 0
+    dut.s_axil.bready.value = 0
+    dut.s_axil.araddr.value = 0
+    dut.s_axil.arprot.value = 0
+    dut.s_axil.aruser.value = 0
+    dut.s_axil.arvalid.value = 0
+    dut.s_axil.rready.value = 0
+
+    dut.m_axil.awready.value = 0
+    dut.m_axil.wready.value = 0
+    dut.m_axil.bvalid.value = 0
+    dut.m_axil.bresp.value = 0
+    dut.m_axil.buser.value = 0
+    dut.m_axil.arready.value = 0
+    dut.m_axil.rvalid.value = 0
+    dut.m_axil.rdata.value = 0
+    dut.m_axil.rresp.value = 0
+    dut.m_axil.ruser.value = 0
+
+    for _ in range(3):
+        await RisingEdge(dut.clk)
+    dut.rst.value = 0
+    await RisingEdge(dut.clk)
+
+    async def slverr_slave():
+        rdata_val = 0xBEEFBEEF & ((1 << len(dut.m_axil.rdata)) - 1)
+        while True:
+            await RisingEdge(dut.clk)
+            dut.m_axil.awready.value = 1
+            dut.m_axil.wready.value = 1
+            dut.m_axil.arready.value = 1
+
+            if int(dut.m_axil.bvalid.value) and int(dut.m_axil.bready.value):
+                dut.m_axil.bvalid.value = 0
+            if int(dut.m_axil.wvalid.value) and int(dut.m_axil.wready.value):
+                dut.m_axil.bvalid.value = 1
+                dut.m_axil.bresp.value = 2
+
+            if int(dut.m_axil.rvalid.value) and int(dut.m_axil.rready.value):
+                dut.m_axil.rvalid.value = 0
+            if int(dut.m_axil.arvalid.value) and int(dut.m_axil.arready.value):
+                dut.m_axil.rvalid.value = 1
+                dut.m_axil.rdata.value = rdata_val
+                dut.m_axil.rresp.value = 2
+
+    cocotb.start_soon(slverr_slave())
+
+    # Write with BREADY=0 backpressure
+    dut.s_axil.awaddr.value = 0x0000
+    dut.s_axil.awvalid.value = 1
+    while not int(dut.s_axil.awready.value):
+        await RisingEdge(dut.clk)
+    await RisingEdge(dut.clk)
+    dut.s_axil.awvalid.value = 0
+
+    dut.s_axil.wdata.value = 0xCAFEBABE & ((1 << len(dut.s_axil.wdata)) - 1)
+    dut.s_axil.wvalid.value = 1
+    while not int(dut.s_axil.wready.value):
+        await RisingEdge(dut.clk)
+    await RisingEdge(dut.clk)
+    dut.s_axil.wvalid.value = 0
+
+    while not int(dut.s_axil.bvalid.value):
+        await RisingEdge(dut.clk)
+
+    for _ in range(3):
+        assert int(dut.s_axil.bvalid.value) == 1
+        assert int(dut.s_axil.bresp.value) == 2
+        await RisingEdge(dut.clk)
+
+    dut.s_axil.bready.value = 1
+    await RisingEdge(dut.clk)
+    dut.s_axil.bready.value = 0
+
+    # Read with RREADY=0 backpressure
+    dut.s_axil.araddr.value = 0x0000
+    dut.s_axil.arvalid.value = 1
+    while not int(dut.s_axil.arready.value):
+        await RisingEdge(dut.clk)
+    await RisingEdge(dut.clk)
+    dut.s_axil.arvalid.value = 0
+
+    while not int(dut.s_axil.rvalid.value):
+        await RisingEdge(dut.clk)
+
+    for _ in range(3):
+        assert int(dut.s_axil.rvalid.value) == 1
+        assert int(dut.s_axil.rresp.value) == 2
+        await RisingEdge(dut.clk)
+
+    dut.s_axil.rready.value = 1
+    await RisingEdge(dut.clk)
+    dut.s_axil.rready.value = 0
+
+
 # cocotb-test
 
 tests_dir = os.path.abspath(os.path.dirname(__file__))

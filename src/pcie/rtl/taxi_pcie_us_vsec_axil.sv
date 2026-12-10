@@ -85,7 +85,7 @@ assign m_axil_wr.wvalid = m_axil_wvalid_reg;
 assign m_axil_wr.bready = 1'b1;
 assign m_axil_rd.araddr = addr_reg;
 assign m_axil_rd.arprot = 3'b010;
-assign m_axil_wr.aruser = '0;
+assign m_axil_rd.aruser = '0;
 assign m_axil_rd.arvalid = m_axil_arvalid_reg;
 assign m_axil_rd.rready = 1'b1;
 

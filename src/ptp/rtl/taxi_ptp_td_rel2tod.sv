@@ -101,7 +101,7 @@ always_ff @(posedge ptp_clk) begin
                 td_tid_reg[7:4] <= td_shift_reg[3:0];
             end
             td_index_reg <= td_index_reg + 1;
-            td_sync_reg = !td_sync_reg;
+            td_sync_reg <= !td_sync_reg;
         end
         if (ptp_td_sdi_pipe[TD_SDI_PIPELINE] == 0) begin
             bit_cnt_reg <= 16;

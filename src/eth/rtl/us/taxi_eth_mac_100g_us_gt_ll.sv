@@ -676,6 +676,7 @@ end else if (HAS_COMMON && GT_TYPE == "GTY" && GT_USP) begin : xcvr
         .rxlpmen_in(gt_rx_lpm_en),
 
         .rxpolarity_in(ctrl_rxpolarity),
+        .loopback_in(ctrl_loopback),
 
         .rxdata_out(serdes_rxdata),
         .rxctrl0_out(serdes_rxctrl0),
@@ -794,6 +795,7 @@ end else if (HAS_COMMON && GT_TYPE == "GTY" && !GT_USP) begin : xcvr
         .rxlpmen_in(gt_rx_lpm_en),
 
         .rxpolarity_in(ctrl_rxpolarity),
+        .loopback_in(ctrl_loopback),
 
         .rxdata_out(serdes_rxdata),
         .rxctrl0_out(serdes_rxctrl0),
@@ -895,6 +897,7 @@ end else if (!HAS_COMMON && GT_TYPE == "GTY") begin : xcvr
         .rxlpmen_in(gt_rx_lpm_en),
 
         .rxpolarity_in(ctrl_rxpolarity),
+        .loopback_in(ctrl_loopback),
 
         .rxdata_out(serdes_rxdata),
         .rxctrl0_out(serdes_rxctrl0),

@@ -687,6 +687,7 @@ end else if (HAS_COMMON && GT_TYPE == "GTY" && GT_USP) begin : xcvr
         .rxlpmen_in(gt_rx_lpm_en),
 
         .rxpolarity_in(ctrl_rxpolarity),
+        .loopback_in(ctrl_loopback),
 
         .rxgearboxslip_in(gt_rxgearboxslip),
         .gtwiz_userdata_rx_out(gt_rxdata),
@@ -805,6 +806,7 @@ end else if (HAS_COMMON && GT_TYPE == "GTH" && GT_USP) begin : xcvr
         .rxlpmen_in(gt_rx_lpm_en),
 
         .rxpolarity_in(ctrl_rxpolarity),
+        .loopback_in(ctrl_loopback),
 
         .rxgearboxslip_in(gt_rxgearboxslip),
         .gtwiz_userdata_rx_out(gt_rxdata),
@@ -923,6 +925,7 @@ end else if (HAS_COMMON && GT_TYPE == "GTY" && !GT_USP) begin : xcvr
         .rxlpmen_in(gt_rx_lpm_en),
 
         .rxpolarity_in(ctrl_rxpolarity),
+        .loopback_in(ctrl_loopback),
 
         .rxgearboxslip_in(gt_rxgearboxslip),
         .gtwiz_userdata_rx_out(gt_rxdata),
@@ -1041,6 +1044,7 @@ end else if (HAS_COMMON && GT_TYPE == "GTH" && !GT_USP) begin : xcvr
         .rxlpmen_in(gt_rx_lpm_en),
 
         .rxpolarity_in(ctrl_rxpolarity),
+        .loopback_in(ctrl_loopback),
 
         .rxgearboxslip_in(gt_rxgearboxslip),
         .gtwiz_userdata_rx_out(gt_rxdata),
@@ -1139,6 +1143,7 @@ end else if (!HAS_COMMON && GT_TYPE == "GTY") begin : xcvr
         .rxlpmen_in(gt_rx_lpm_en),
 
         .rxpolarity_in(ctrl_rxpolarity),
+        .loopback_in(ctrl_loopback),
 
         .rxgearboxslip_in(gt_rxgearboxslip),
         .gtwiz_userdata_rx_out(gt_rxdata),
@@ -1248,6 +1253,7 @@ end else if (!HAS_COMMON && GT_TYPE == "GTH") begin : xcvr
         .rxlpmen_in(gt_rx_lpm_en),
 
         .rxpolarity_in(ctrl_rxpolarity),
+        .loopback_in(ctrl_loopback),
 
         .rxgearboxslip_in(gt_rxgearboxslip),
         .gtwiz_userdata_rx_out(gt_rxdata),
